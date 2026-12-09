@@ -1,3 +1,4 @@
+import { ClaudeProvider } from './claude/claude-provider.js';
 import type { ProviderId } from '../domain/usage.js';
 import type { FileReader } from '../ports/file-reader.js';
 import type { HttpClient } from '../ports/http-client.js';
@@ -11,7 +12,9 @@ export interface ProviderDependencies {
 
 type ProviderFactory = (deps: ProviderDependencies) => UsageProvider;
 
-const FACTORIES: Partial<Record<ProviderId, ProviderFactory>> = {};
+const FACTORIES: Partial<Record<ProviderId, ProviderFactory>> = {
+  claude: (deps) => new ClaudeProvider(deps),
+};
 
 const KNOWN_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity'];
 

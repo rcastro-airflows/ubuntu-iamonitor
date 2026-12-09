@@ -11,8 +11,11 @@ const TYPE_LABELS: Record<string, string> = {
   CREDIT_LIMIT: 'Credits',
 };
 
-/** z.ai window unit codes, in minutes. */
-const UNIT_MINUTES: Record<number, number> = { 1: 1440, 3: 60, 5: 1, 6: 10080 };
+/**
+ * z.ai window unit codes. Unit 5 is a month: observed live on the Lite plan with
+ * `number: 1` and a reset two weeks ahead, so it cannot be a minute.
+ */
+const UNIT_SUFFIX: Record<number, string> = { 1: 'd', 3: 'h', 5: 'mo', 6: 'w' };
 
 export class ZaiProvider implements UsageProvider {
   readonly id = 'zai' as const;
@@ -64,13 +67,9 @@ export class ZaiProvider implements UsageProvider {
 }
 
 function windowSpan(unit: number | null, number: number | null): string | null {
-  const unitMinutes = unit === null ? undefined : UNIT_MINUTES[unit];
-  if (unitMinutes === undefined || number === null) return null;
-  const minutes = unitMinutes * number;
-  if (minutes % 10080 === 0) return `${minutes / 10080}w`;
-  if (minutes % 1440 === 0) return `${minutes / 1440}d`;
-  if (minutes % 60 === 0) return `${minutes / 60}h`;
-  return `${minutes}m`;
+  const suffix = unit === null ? undefined : UNIT_SUFFIX[unit];
+  if (suffix === undefined || number === null) return null;
+  return `${number}${suffix}`;
 }
 
 function formatCount(value: number): string {

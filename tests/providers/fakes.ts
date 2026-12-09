@@ -30,6 +30,7 @@ export function testDeps(overrides: Partial<ProviderDependencies>): ProviderDepe
     secrets: { lookup: async () => null, store: async () => undefined, clear: async () => undefined },
     cursorDesktop: { readAccessToken: async () => null, readKeyringPassword: async () => null },
     hmacSha1: (key, data) => Uint8Array.from(createHmac('sha1', key).update(data).digest()),
+    commands: { run: async () => '' },
     ...overrides,
   };
 }

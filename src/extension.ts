@@ -4,6 +4,7 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { refreshAll } from './application/refresh.js';
 import type { Thresholds } from './domain/usage.js';
+import { GioCommandRunner } from './infrastructure/gio-command-runner.js';
 import { GnomeCursorDesktopStore } from './infrastructure/cursor-desktop-store.js';
 import { glibHmacSha1 } from './infrastructure/glib-hmac.js';
 import { GioFileReader } from './infrastructure/gio-file-reader.js';
@@ -63,6 +64,7 @@ export default class AiQuotaMonitorExtension extends Extension {
       secrets: new LibsecretStore(),
       cursorDesktop: new GnomeCursorDesktopStore(),
       hmacSha1: glibHmacSha1,
+      commands: new GioCommandRunner(),
     });
 
     this.stopTimer();

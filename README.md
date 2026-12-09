@@ -14,16 +14,18 @@ Targets GNOME Shell 50 (Ubuntu 26.04).
 | Claude | Claude Code login, `~/.claude/.credentials.json`. Read only; the extension never refreshes the token. | `GET https://api.anthropic.com/api/oauth/usage` |
 | Cursor | Cursor app token from `~/.config/Cursor/User/globalStorage/state.vscdb`, decrypted with the app's GNOME keyring item. Falls back to `~/.config/cursor/auth.json` from `cursor-agent login`. | `GET https://cursor.com/api/usage-summary` |
 | z.ai | API key entered in Settings, stored in the GNOME keyring. | `GET https://api.z.ai/api/monitor/usage/quota/limit` |
-| Antigravity | Pending. | Pending. |
+| Antigravity | Local language server while the app runs: listening ports from `ss`, `--csrf_token` from `/proc/<pid>/cmdline`. | `POST http://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus` (per-model `quotaInfo`) |
 
 None of these endpoints is a documented public API. A provider can stop working when the vendor changes it. Each provider is isolated in `src/providers/<name>/`, so a change affects one adapter.
+
+Antigravity accounts on the free "Starter Quota" tier report no per-model quota, so the popover shows the tier name and "No quota data".
 
 When the Claude token expires, run any `claude` command and the next refresh picks up the new token.
 
 ## Requirements
 
 - GNOME Shell 50
-- `python3` (reads Cursor's SQLite database; present on Ubuntu by default)
+- `python3` (reads Cursor's SQLite database) and `ss` (finds Antigravity's ports); both ship with Ubuntu
 - Node.js 22 and pnpm, to build
 
 ## Build and install
@@ -56,7 +58,7 @@ Open the settings with `gnome-extensions prefs ai-quota-monitor@ubuntu-iamonitor
 ```
 src/domain/          usage model, severity, countdown and panel summary (pure)
 src/application/     refreshAll: concurrent fetch with per-provider timeout
-src/ports/           UsageProvider, HttpClient, FileReader, SecretStore, CursorDesktopStore
+src/ports/           UsageProvider, HttpClient, FileReader, SecretStore, CursorDesktopStore, CommandRunner
 src/providers/       one adapter per service; parsing is pure and unit tested
 src/crypto/          AES-128-CBC, PBKDF2 and base64 in TypeScript (GJS has no AES)
 src/infrastructure/  Soup 3, Gio, libsecret and GLib implementations of the ports

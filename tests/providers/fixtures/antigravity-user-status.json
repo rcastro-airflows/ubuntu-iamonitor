@@ -1,0 +1,13 @@
+{
+  "userStatus": {
+    "planStatus": { "planInfo": { "planName": "Pro" }, "availablePromptCredits": 500 },
+    "userTier": { "id": "g1-pro-tier", "name": "Google AI Pro" },
+    "cascadeModelConfigData": {
+      "clientModelConfigs": [
+        { "label": "Gemini 3 Pro", "modelOrAlias": { "model": "MODEL_A" }, "quotaInfo": { "remainingFraction": 0.75, "resetTime": "2026-12-09T15:00:00Z" } },
+        { "label": "Claude Sonnet 5.5", "modelOrAlias": { "model": "MODEL_B" }, "quotaInfo": { "resetTime": "2026-12-10T00:00:00Z" } },
+        { "label": "GPT-OSS", "modelOrAlias": { "model": "MODEL_C" }, "quotaInfo": {} }
+      ]
+    }
+  }
+}

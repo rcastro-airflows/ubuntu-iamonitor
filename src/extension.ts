@@ -30,7 +30,7 @@ export default class AiQuotaMonitorExtension extends Extension {
     this.indicator = createQuotaIndicator({
       onRefresh: () => void this.refresh(),
       onOpenPreferences: () => this.openPreferences(),
-    });
+    }, { iconsDir: GLib.build_filenamev([this.path, 'icons']) });
     Main.panel.addToStatusArea(this.uuid, this.indicator);
 
     const settings = this.settings;

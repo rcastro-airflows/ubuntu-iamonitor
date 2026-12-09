@@ -2,7 +2,7 @@
 
 A GNOME Shell extension for Ubuntu that shows the quota usage and reset windows of AI subscriptions in the top panel.
 
-- Panel label: the most used window per provider, for example `C 6% · Cu 100% · Z !` (`!` marks a provider in error).
+- Panel: each provider's logo followed by its most used window, for example `[Claude] 13%  [Cursor] 100%`. `!` marks a provider in error and `–` a provider without quota data. Percentages turn yellow or red at the warning and critical thresholds.
 - Popover: every window with a usage bar, a reset countdown and absolute figures when the provider reports them.
 
 Targets GNOME Shell 50 (Ubuntu 26.04).
@@ -21,6 +21,18 @@ None of these endpoints is a documented public API. A provider can stop working 
 Antigravity accounts on the free "Starter Quota" tier report no per-model quota, so the popover shows the tier name and "No quota data".
 
 When the Claude token expires, run any `claude` command and the next refresh picks up the new token.
+
+## Logos
+
+The panel uses monochrome symbolic logos in `icons/`, recoloured by GNOME to match the panel theme.
+
+| Logo | Source |
+|---|---|
+| Claude, Cursor | [Simple Icons](https://simpleicons.org) 16.40.0 (CC0 for the SVG data) |
+| Antigravity | `jetski-logo-black.svg` shipped inside the Antigravity app |
+| z.ai | The "Z" glyph from z.ai's site icon (`z-cdn.chatglm.cn/z-ai/static/logo.svg`) |
+
+The logos are trademarks of their owners. They are fine for personal use; remove them before publishing the extension on extensions.gnome.org.
 
 ## Requirements
 

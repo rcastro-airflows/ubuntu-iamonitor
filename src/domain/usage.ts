@@ -84,14 +84,28 @@ export function peakWindow(snapshot: ProviderSnapshot): UsageWindow | null {
   return snapshot.windows.reduce((peak, w) => (w.usedPercent > peak.usedPercent ? w : peak));
 }
 
-/** Compact panel label, for example "C 42% · Cu 80% · Z !". */
+export interface PanelEntry {
+  readonly provider: ProviderId;
+  /** "42%", "!" for an error, "–" when the provider has no windows. */
+  readonly text: string;
+  /** Peak usage used to colour the entry, or null when there is no usage figure. */
+  readonly severityPercent: number | null;
+}
+
+/** One panel entry per provider: its peak usage, an error mark or a dash. */
+export function panelEntries(snapshots: readonly ProviderSnapshot[]): PanelEntry[] {
+  return snapshots.map((snapshot) => {
+    if (snapshot.status === 'error') return { provider: snapshot.provider, text: '!', severityPercent: null };
+    const peak = peakWindow(snapshot);
+    return peak === null
+      ? { provider: snapshot.provider, text: '–', severityPercent: null }
+      : { provider: snapshot.provider, text: `${Math.round(peak.usedPercent)}%`, severityPercent: peak.usedPercent };
+  });
+}
+
+/** Compact text summary, for example "C 42% · Cu 80% · Z !". Used as the accessible name. */
 export function panelSummary(snapshots: readonly ProviderSnapshot[]): string {
-  return snapshots
-    .map((snapshot) => {
-      const name = PROVIDER_SHORT_NAMES[snapshot.provider];
-      if (snapshot.status === 'error') return `${name} !`;
-      const peak = peakWindow(snapshot);
-      return peak === null ? `${name} –` : `${name} ${Math.round(peak.usedPercent)}%`;
-    })
+  return panelEntries(snapshots)
+    .map((entry) => `${PROVIDER_SHORT_NAMES[entry.provider]} ${entry.text}`)
     .join(' · ');
 }

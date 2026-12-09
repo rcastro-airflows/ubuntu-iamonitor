@@ -14,7 +14,7 @@ rm -rf "$TARGET"
 mkdir -p "$TARGET"
 cp -r dist/. "$TARGET/"
 cp metadata.json stylesheet.css "$TARGET/"
-cp -r schemas "$TARGET/"
+cp -r schemas icons "$TARGET/"
 
 echo "Installed $UUID to $TARGET"
 echo "Log out and back in (Wayland), then run: gnome-extensions enable $UUID"

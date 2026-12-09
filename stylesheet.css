@@ -1,4 +1,9 @@
-.aiq-panel-label { margin-left: 4px; }
+.aiq-panel-label { margin-left: 3px; margin-right: 8px; }
+.aiq-panel .aiq-panel-label:last-child { margin-right: 0; }
+.aiq-panel-logo { icon-size: 14px; }
+.aiq-provider-logo { icon-size: 16px; margin-right: 6px; }
+.aiq-text-warning { color: #f6d32d; }
+.aiq-text-critical { color: #ff7b63; }
 .aiq-provider-title { font-weight: bold; }
 .aiq-error { color: #e66100; }
 .aiq-window { spacing: 4px; min-width: 240px; }

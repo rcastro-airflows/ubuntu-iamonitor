@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatResetCountdown,
+  panelEntries,
   panelSummary,
   peakWindow,
   severityOf,
@@ -66,5 +67,21 @@ describe('panelSummary', () => {
   it('shows a dash for a provider without windows and an empty string without providers', () => {
     expect(panelSummary([ok('antigravity', [])])).toBe('AG –');
     expect(panelSummary([])).toBe('');
+  });
+});
+
+describe('panelEntries', () => {
+  it('pairs each provider with its peak usage, error mark or dash', () => {
+    expect(
+      panelEntries([
+        ok('claude', [42.4, 12]),
+        { provider: 'zai', status: 'error', message: 'timeout', fetchedAt: now },
+        ok('antigravity', []),
+      ]),
+    ).toEqual([
+      { provider: 'claude', text: '42%', severityPercent: 42.4 },
+      { provider: 'zai', text: '!', severityPercent: null },
+      { provider: 'antigravity', text: '–', severityPercent: null },
+    ]);
   });
 });

@@ -1,0 +1,74 @@
+# AI Quota Monitor
+
+A GNOME Shell extension for Ubuntu that shows the quota usage and reset windows of AI subscriptions in the top panel.
+
+- Panel label: the most used window per provider, for example `C 6% · Cu 100% · Z !` (`!` marks a provider in error).
+- Popover: every window with a usage bar, a reset countdown and absolute figures when the provider reports them.
+
+Targets GNOME Shell 50 (Ubuntu 26.04).
+
+## Providers
+
+| Provider | Credential source | Endpoint |
+|---|---|---|
+| Claude | Claude Code login, `~/.claude/.credentials.json`. Read only; the extension never refreshes the token. | `GET https://api.anthropic.com/api/oauth/usage` |
+| Cursor | Cursor app token from `~/.config/Cursor/User/globalStorage/state.vscdb`, decrypted with the app's GNOME keyring item. Falls back to `~/.config/cursor/auth.json` from `cursor-agent login`. | `GET https://cursor.com/api/usage-summary` |
+| z.ai | API key entered in Settings, stored in the GNOME keyring. | `GET https://api.z.ai/api/monitor/usage/quota/limit` |
+| Antigravity | Pending. | Pending. |
+
+None of these endpoints is a documented public API. A provider can stop working when the vendor changes it. Each provider is isolated in `src/providers/<name>/`, so a change affects one adapter.
+
+When the Claude token expires, run any `claude` command and the next refresh picks up the new token.
+
+## Requirements
+
+- GNOME Shell 50
+- `python3` (reads Cursor's SQLite database; present on Ubuntu by default)
+- Node.js 22 and pnpm, to build
+
+## Build and install
+
+```bash
+pnpm install
+pnpm test
+./scripts/install.sh
+```
+
+On Wayland, log out and back in, then enable the extension:
+
+```bash
+gnome-extensions enable ai-quota-monitor@ubuntu-iamonitor
+```
+
+Open the settings with `gnome-extensions prefs ai-quota-monitor@ubuntu-iamonitor` or from the popover.
+
+## Settings
+
+| Setting | Default |
+|---|---|
+| Enabled providers | Claude, Cursor, z.ai, Antigravity |
+| Refresh interval | 300 s |
+| Request timeout | 15 s per provider |
+| Warning / critical threshold | 70 % / 90 % |
+
+## Architecture
+
+```
+src/domain/          usage model, severity, countdown and panel summary (pure)
+src/application/     refreshAll: concurrent fetch with per-provider timeout
+src/ports/           UsageProvider, HttpClient, FileReader, SecretStore, CursorDesktopStore
+src/providers/       one adapter per service; parsing is pure and unit tested
+src/crypto/          AES-128-CBC, PBKDF2 and base64 in TypeScript (GJS has no AES)
+src/infrastructure/  Soup 3, Gio, libsecret and GLib implementations of the ports
+src/ui/              panel button and popover
+src/extension.ts     wiring, refresh timer, enable/disable lifecycle
+src/prefs.ts         Adw preferences window
+```
+
+Domain, application, crypto and provider code imports no `gi://` module, so Vitest runs it under Node.
+
+## Debugging
+
+```bash
+journalctl --user -f -o cat /usr/bin/gnome-shell
+```

@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "lib": ["ES2022"],
-    "types": ["@girs/gjs", "@girs/gjs/dom", "@girs/gnome-shell/ambient", "@girs/gnome-shell/extensions/global", "@girs/soup-3.0/ambient"],
+    "types": ["@girs/gjs", "@girs/gjs/dom", "@girs/gnome-shell/ambient", "@girs/gnome-shell/extensions/global", "@girs/soup-3.0/ambient", "@girs/secret-1/ambient"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,

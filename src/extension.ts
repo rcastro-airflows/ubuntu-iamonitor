@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { refreshAll } from './application/refresh.js';
 import type { Thresholds } from './domain/usage.js';
 import { GioFileReader } from './infrastructure/gio-file-reader.js';
+import { LibsecretStore } from './infrastructure/libsecret-store.js';
 import { SoupHttpClient } from './infrastructure/soup-http-client.js';
 import type { UsageProvider } from './ports/usage-provider.js';
 import { createProviders } from './providers/registry.js';
@@ -57,6 +58,7 @@ export default class AiQuotaMonitorExtension extends Extension {
       http: this.http,
       files: new GioFileReader(),
       clock: () => new Date(),
+      secrets: new LibsecretStore(),
     });
 
     this.stopTimer();

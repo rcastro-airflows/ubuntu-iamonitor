@@ -1,19 +1,23 @@
 import { ClaudeProvider } from './claude/claude-provider.js';
+import { ZaiProvider } from './zai/zai-provider.js';
 import type { ProviderId } from '../domain/usage.js';
 import type { FileReader } from '../ports/file-reader.js';
 import type { HttpClient } from '../ports/http-client.js';
+import type { SecretStore } from '../ports/secret-store.js';
 import type { UsageProvider } from '../ports/usage-provider.js';
 
 export interface ProviderDependencies {
   readonly http: HttpClient;
   readonly files: FileReader;
   readonly clock: () => Date;
+  readonly secrets: SecretStore;
 }
 
 type ProviderFactory = (deps: ProviderDependencies) => UsageProvider;
 
 const FACTORIES: Partial<Record<ProviderId, ProviderFactory>> = {
   claude: (deps) => new ClaudeProvider(deps),
+  zai: (deps) => new ZaiProvider(deps),
 };
 
 const KNOWN_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity'];

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "code": 200,
+  "msg": "ok",
+  "data": {
+    "planName": "GLM Coding Pro",
+    "limits": [
+      { "type": "TOKENS_LIMIT", "unit": 3, "number": 5, "percentage": 42, "usage": 1000000, "currentValue": 420000, "remaining": 580000, "nextResetTime": 1765281600000 },
+      { "type": "TIME_LIMIT", "unit": 6, "number": 1, "percentage": 10, "usage": 4000, "currentValue": 400, "remaining": 3600, "nextResetTime": 1765756800000 },
+      { "type": "TOKENS_LIMIT", "unit": 9, "number": 1, "percentage": 3 }
+    ]
+  }
+}

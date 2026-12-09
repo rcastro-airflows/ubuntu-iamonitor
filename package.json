@@ -1,0 +1,21 @@
+{
+  "name": "ai-quota-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GNOME Shell extension that shows AI subscription quota usage and reset windows.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "install-extension": "./scripts/install.sh"
+  },
+  "devDependencies": {
+    "@girs/gjs": "^4.9.0",
+    "@girs/gnome-shell": "50.0.4",
+    "@girs/secret-1": "^4.9.0",
+    "@girs/soup-3.0": "^4.9.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

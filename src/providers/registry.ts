@@ -1,0 +1,28 @@
+import type { ProviderId } from '../domain/usage.js';
+import type { FileReader } from '../ports/file-reader.js';
+import type { HttpClient } from '../ports/http-client.js';
+import type { UsageProvider } from '../ports/usage-provider.js';
+
+export interface ProviderDependencies {
+  readonly http: HttpClient;
+  readonly files: FileReader;
+  readonly clock: () => Date;
+}
+
+type ProviderFactory = (deps: ProviderDependencies) => UsageProvider;
+
+const FACTORIES: Partial<Record<ProviderId, ProviderFactory>> = {};
+
+const KNOWN_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity'];
+
+function isProviderId(value: string): value is ProviderId {
+  return (KNOWN_IDS as readonly string[]).includes(value);
+}
+
+/** Builds the enabled providers in the configured order, skipping unknown or unimplemented ids. */
+export function createProviders(enabledIds: readonly string[], deps: ProviderDependencies): UsageProvider[] {
+  return enabledIds.filter(isProviderId).flatMap((id) => {
+    const factory = FACTORIES[id];
+    return factory ? [factory(deps)] : [];
+  });
+}

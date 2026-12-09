@@ -1,0 +1,8 @@
+{
+  "uuid": "ai-quota-monitor@ubuntu-iamonitor",
+  "name": "AI Quota Monitor",
+  "description": "Shows quota usage and reset windows of Claude, Cursor, z.ai and Antigravity subscriptions in the top panel.",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.ai-quota-monitor",
+  "version-name": "0.1.0"
+}

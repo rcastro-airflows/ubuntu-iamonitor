@@ -54,7 +54,7 @@ describe('CursorProvider', () => {
       fetchedAt: now,
       plan: 'Pro+',
       windows: [
-        { id: 'total', label: 'Included usage', usedPercent: 42.5, resetsAt, detail: '$70.00 / $70.00 + $250.00 bonus' },
+        { id: 'total', label: 'Included usage', usedPercent: 42.5, resetsAt, detail: '$70.00 / $70.00 + $250.00 bonus', primary: true },
         { id: 'auto', label: 'Auto model', usedPercent: 40, resetsAt },
         { id: 'api', label: 'Named models', usedPercent: 100, resetsAt },
         { id: 'on-demand', label: 'On-demand', usedPercent: 25, resetsAt, detail: '$2.50 / $10.00' },

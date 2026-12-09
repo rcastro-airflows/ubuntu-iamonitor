@@ -94,7 +94,8 @@ function parseWindows(body: Json): UsageWindow[] {
     const bonus = isObject(plan['breakdown']) ? asNumber(plan['breakdown']['bonus']) : null;
     const detail =
       used !== null && limit !== null ? `${dollars(used)} / ${dollars(limit)}${bonus ? ` + ${dollars(bonus)} bonus` : ''}` : null;
-    windows.push({ id: 'total', label: 'Included usage', usedPercent: total, resetsAt, ...(detail ? { detail } : {}) });
+    // The billing-cycle total is Cursor's real limit; "Named models" at 100% only restricts manual model choice.
+    windows.push({ id: 'total', label: 'Included usage', usedPercent: total, resetsAt, ...(detail ? { detail } : {}), primary: true });
   }
 
   const auto = asNumber(plan['autoPercentUsed']);

@@ -85,3 +85,18 @@ describe('panelEntries', () => {
     ]);
   });
 });
+
+describe('panelEntries with a primary window', () => {
+  it('shows the primary window instead of the most used one', () => {
+    const cursor: ProviderSnapshot = {
+      provider: 'cursor',
+      status: 'ok',
+      fetchedAt: now,
+      windows: [
+        { id: 'total', label: 'Included usage', usedPercent: 39, resetsAt: null, primary: true },
+        { id: 'api', label: 'Named models', usedPercent: 100, resetsAt: null },
+      ],
+    };
+    expect(panelEntries([cursor])).toEqual([{ provider: 'cursor', text: '39%', severityPercent: 39 }]);
+  });
+});

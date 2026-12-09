@@ -28,6 +28,11 @@ export interface UsageWindow {
   readonly resetsAt: Date | null;
   /** Optional absolute figures, for example "312 / 500 requests". */
   readonly detail?: string;
+  /**
+   * Marks the window that represents the provider's real limit in the panel.
+   * Without one, the panel shows the most used window.
+   */
+  readonly primary?: boolean;
 }
 
 export type ProviderSnapshot =
@@ -92,11 +97,11 @@ export interface PanelEntry {
   readonly severityPercent: number | null;
 }
 
-/** One panel entry per provider: its peak usage, an error mark or a dash. */
+/** One panel entry per provider: its primary (or most used) window, an error mark or a dash. */
 export function panelEntries(snapshots: readonly ProviderSnapshot[]): PanelEntry[] {
   return snapshots.map((snapshot) => {
     if (snapshot.status === 'error') return { provider: snapshot.provider, text: '!', severityPercent: null };
-    const peak = peakWindow(snapshot);
+    const peak = snapshot.windows.find((w) => w.primary) ?? peakWindow(snapshot);
     return peak === null
       ? { provider: snapshot.provider, text: '–', severityPercent: null }
       : { provider: snapshot.provider, text: `${Math.round(peak.usedPercent)}%`, severityPercent: peak.usedPercent };

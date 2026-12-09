@@ -22,6 +22,8 @@ export class SoupHttpClient implements HttpClient {
 
     const message = Soup.Message.new(request.method, request.url);
     if (message === null) throw new Error(`Invalid URL: ${request.url}`);
+    // Never follow redirects: libsoup would forward explicit Cookie and CSRF headers to the new location.
+    message.set_flags(Soup.MessageFlags.NO_REDIRECT);
     for (const [name, value] of Object.entries(request.headers ?? {})) {
       message.request_headers.replace(name, value);
     }

@@ -59,13 +59,27 @@ export default class AiQuotaMonitorPreferences extends ExtensionPreferences {
     entry.connect('apply', () => {
       const value = entry.text.trim();
       if (!value) return;
-      void secrets.store('zai-api-key', value).then(() => {
-        entry.text = '';
-        return refreshStatus();
-      });
+      secrets
+        .store('zai-api-key', value)
+        .then(() => {
+          entry.text = '';
+          return refreshStatus();
+        })
+        .catch(() => {
+          status.subtitle = 'Could not save the key to the keyring';
+        });
     });
-    clear.connect('clicked', () => void secrets.clear('zai-api-key').then(refreshStatus));
-    void refreshStatus();
+    clear.connect('clicked', () => {
+      secrets
+        .clear('zai-api-key')
+        .then(refreshStatus)
+        .catch(() => {
+          status.subtitle = 'Could not remove the key from the keyring';
+        });
+    });
+    refreshStatus().catch(() => {
+      status.subtitle = 'Keyring unavailable';
+    });
 
     group.add(entry);
     group.add(status);

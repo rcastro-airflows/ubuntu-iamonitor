@@ -15,7 +15,7 @@ const LISTEN_LINE = /127\.0\.0\.1:(\d+)\s.*users:\(\("language_server[^"]*",pid=
  */
 export async function findLanguageServers(commands: CommandRunner, files: FileReader): Promise<LanguageServer[]> {
   const portsByPid = new Map<number, number[]>();
-  for (const line of (await commands.run(['ss', '-ltnpH'])).split('\n')) {
+  for (const line of (await commands.run(['/usr/bin/ss', '-ltnpH'])).split('\n')) {
     const match = LISTEN_LINE.exec(line);
     if (!match) continue;
     const pid = Number(match[2]);

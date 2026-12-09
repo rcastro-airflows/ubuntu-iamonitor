@@ -9,10 +9,18 @@ const REQUEST_BODY = JSON.stringify({
   metadata: { ideName: 'antigravity', extensionName: 'antigravity', ideVersion: 'unknown', locale: 'en' },
 });
 
+export interface AntigravityOptions {
+  /** Upper bound per port, so one silent port cannot consume the whole provider timeout. */
+  readonly portTimeoutMs: number;
+}
+
 export class AntigravityProvider implements UsageProvider {
   readonly id = 'antigravity' as const;
 
-  constructor(private readonly deps: ProviderDependencies) {}
+  constructor(
+    private readonly deps: ProviderDependencies,
+    private readonly options: AntigravityOptions = { portTimeoutMs: 3000 },
+  ) {}
 
   async fetch(): Promise<ProviderSnapshot> {
     const servers = await findLanguageServers(this.deps.commands, this.deps.files);
@@ -29,6 +37,18 @@ export class AntigravityProvider implements UsageProvider {
 
   /** Each server listens on several ports, some HTTPS-only or unrelated; failures move on to the next port. */
   private async tryPort(port: number, csrfToken: string): Promise<Json | null> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), this.options.portTimeoutMs);
+    });
+    try {
+      return await Promise.race([this.requestStatus(port, csrfToken), timeout]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  }
+
+  private async requestStatus(port: number, csrfToken: string): Promise<Json | null> {
     try {
       const response = await this.deps.http.send({
         method: 'POST',

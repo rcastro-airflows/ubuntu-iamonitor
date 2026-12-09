@@ -64,6 +64,19 @@ describe('AntigravityProvider', () => {
     });
   });
 
+  it('moves on from a port that never answers within the per-port timeout', async () => {
+    const http = new FakeHttp(() => ({ status: 200, body: fixture }));
+    const hanging = { send: (req: Parameters<FakeHttp['send']>[0]) =>
+      req.url.includes(':37919/') ? new Promise<never>(() => undefined) : http.send(req) };
+    const started = Date.now();
+    const snapshot = await new AntigravityProvider(
+      testDeps({ http: hanging, files: new FakeFiles(PROC), commands: commands(SS_OUTPUT), clock: () => now }),
+      { portTimeoutMs: 50 },
+    ).fetch();
+    expect(snapshot.status).toBe('ok');
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it('reports when Antigravity is not running', async () => {
     const http = new FakeHttp(() => ({ status: 200, body: fixture }));
     await expect(provider(http, '').fetch()).rejects.toThrow('Antigravity is not running. Open it to read quotas.');

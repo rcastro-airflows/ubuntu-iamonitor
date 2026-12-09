@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { refreshAll } from './application/refresh.js';
-import type { Thresholds } from './domain/usage.js';
+import type { ProviderSnapshot, Thresholds } from './domain/usage.js';
 import { GioCommandRunner } from './infrastructure/gio-command-runner.js';
 import { GnomeCursorDesktopStore } from './infrastructure/cursor-desktop-store.js';
 import { glibHmacSha1 } from './infrastructure/glib-hmac.js';
@@ -19,6 +19,7 @@ export default class AiQuotaMonitorExtension extends Extension {
   private indicator: QuotaIndicator | null = null;
   private http: SoupHttpClient | null = null;
   private providers: UsageProvider[] = [];
+  private lastSnapshots: ProviderSnapshot[] | null = null;
   private timerId: number | null = null;
   private settingsHandlerIds: number[] = [];
   /** Incremented on every refresh and on disable, so late results from an old refresh are dropped. */
@@ -32,9 +33,14 @@ export default class AiQuotaMonitorExtension extends Extension {
     });
     Main.panel.addToStatusArea(this.uuid, this.indicator);
 
-    this.settingsHandlerIds = ['enabled-providers', 'request-timeout', 'refresh-interval', 'warning-threshold', 'critical-threshold'].map(
-      (key) => this.settings!.connect(`changed::${key}`, () => this.rebuild()),
-    );
+    const settings = this.settings;
+    this.settingsHandlerIds = [
+      ...['enabled-providers', 'request-timeout', 'refresh-interval'].map((key) =>
+        settings.connect(`changed::${key}`, () => this.rebuild()),
+      ),
+      // Threshold changes only recolour the last results; no network refresh.
+      ...['warning-threshold', 'critical-threshold'].map((key) => settings.connect(`changed::${key}`, () => this.render())),
+    ];
     this.rebuild();
   }
 
@@ -46,6 +52,7 @@ export default class AiQuotaMonitorExtension extends Extension {
     this.http?.dispose();
     this.http = null;
     this.providers = [];
+    this.lastSnapshots = null;
     this.indicator?.destroy();
     this.indicator = null;
     this.settings = null;
@@ -84,11 +91,18 @@ export default class AiQuotaMonitorExtension extends Extension {
     const snapshots = await refreshAll(this.providers, { timeoutMs: settings.get_uint('request-timeout') * 1000 });
     if (generation !== this.generation || this.indicator === null) return;
 
+    this.lastSnapshots = snapshots;
+    this.render();
+  }
+
+  private render(): void {
+    const settings = this.settings;
+    if (settings === null || this.indicator === null || this.lastSnapshots === null) return;
     const thresholds: Thresholds = {
       warning: settings.get_uint('warning-threshold'),
       critical: settings.get_uint('critical-threshold'),
     };
-    this.indicator.update(snapshots, thresholds, new Date());
+    this.indicator.update(this.lastSnapshots, thresholds, new Date());
   }
 
   private stopTimer(): void {

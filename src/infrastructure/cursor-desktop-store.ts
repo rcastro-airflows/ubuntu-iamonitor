@@ -16,11 +16,17 @@ const READ_TOKEN_SCRIPT = [
 
 // Chromium/Electron "Safe Storage" item. Attribute map: GJS override; typings declare an array.
 const CHROMIUM_ATTRIBUTES = { application: Secret.SchemaAttributeType.STRING } as unknown as unknown[];
-const CHROMIUM_SCHEMA = new Secret.Schema(
-  'chrome_libsecret_os_crypt_password_v2',
-  Secret.SchemaFlags.DONT_MATCH_NAME,
-  CHROMIUM_ATTRIBUTES,
-);
+let chromiumSchema: Secret.Schema | null = null;
+
+/** Created on first use, not at import time. */
+function getChromiumSchema(): Secret.Schema {
+  chromiumSchema ??= new Secret.Schema(
+    'chrome_libsecret_os_crypt_password_v2',
+    Secret.SchemaFlags.DONT_MATCH_NAME,
+    CHROMIUM_ATTRIBUTES,
+  );
+  return chromiumSchema;
+}
 
 function stateDatabasePath(): string {
   const configHome = GLib.getenv('XDG_CONFIG_HOME') ?? GLib.build_filenamev([GLib.get_home_dir(), '.config']);
@@ -33,7 +39,7 @@ export class GnomeCursorDesktopStore implements CursorDesktopStore {
     if (!GLib.file_test(path, GLib.FileTest.EXISTS)) return null;
 
     const process = Gio.Subprocess.new(
-      ['python3', '-I', '-c', READ_TOKEN_SCRIPT, path],
+      ['/usr/bin/python3', '-I', '-c', READ_TOKEN_SCRIPT, path],
       Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
     );
     const [stdout] = await process.communicate_utf8_async(null, null);
@@ -42,6 +48,6 @@ export class GnomeCursorDesktopStore implements CursorDesktopStore {
   }
 
   async readKeyringPassword(): Promise<string | null> {
-    return (await Secret.password_lookup(CHROMIUM_SCHEMA, { application: 'Cursor' }, null)) ?? null;
+    return (await Secret.password_lookup(getChromiumSchema(), { application: 'Cursor' }, null)) ?? null;
   }
 }

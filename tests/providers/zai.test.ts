@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SecretStore } from '../../src/ports/secret-store.js';
 import { ZaiProvider } from '../../src/providers/zai/zai-provider.js';
-import { FakeFiles, FakeHttp } from './fakes.js';
+import { FakeHttp, testDeps } from './fakes.js';
 
 const fixture = readFileSync(new URL('./fixtures/zai-quota.json', import.meta.url), 'utf8');
 const now = new Date('2026-12-09T10:00:00Z');
@@ -14,7 +14,7 @@ const secrets = (key: string | null): SecretStore => ({
 });
 
 const provider = (http: FakeHttp, key: string | null) =>
-  new ZaiProvider({ http, files: new FakeFiles({}), clock: () => now, secrets: secrets(key) });
+  new ZaiProvider(testDeps({ http, clock: () => now, secrets: secrets(key) }));
 
 describe('ZaiProvider', () => {
   it('sends the quota request with the stored API key', async () => {

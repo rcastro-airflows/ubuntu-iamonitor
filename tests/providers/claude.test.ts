@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CLAUDE_CREDENTIALS_PATH, ClaudeProvider } from '../../src/providers/claude/claude-provider.js';
-import { FakeFiles, FakeHttp } from './fakes.js';
+import { FakeFiles, FakeHttp, testDeps } from './fakes.js';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 const now = new Date('2026-12-09T10:00:00Z');
-const noSecrets = { lookup: async () => null, store: async () => undefined, clear: async () => undefined };
 const credentials = (expiresAt: number) =>
   JSON.stringify({ claudeAiOauth: { accessToken: 'tok-123', expiresAt, subscriptionType: 'max' } });
 
-const provider = (http: FakeHttp, files: FakeFiles) => new ClaudeProvider({ http, files, clock: () => now, secrets: noSecrets });
+const provider = (http: FakeHttp, files: FakeFiles) => new ClaudeProvider(testDeps({ http, files, clock: () => now }));
 
 describe('ClaudeProvider', () => {
   it('reads the Claude Code token and sends the OAuth usage request', async () => {

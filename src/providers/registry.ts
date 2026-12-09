@@ -1,6 +1,9 @@
 import { ClaudeProvider } from './claude/claude-provider.js';
+import { CursorProvider } from './cursor/cursor-provider.js';
 import { ZaiProvider } from './zai/zai-provider.js';
 import type { ProviderId } from '../domain/usage.js';
+import type { HmacSha1 } from '../crypto/pbkdf2.js';
+import type { CursorDesktopStore } from '../ports/cursor-desktop-store.js';
 import type { FileReader } from '../ports/file-reader.js';
 import type { HttpClient } from '../ports/http-client.js';
 import type { SecretStore } from '../ports/secret-store.js';
@@ -11,12 +14,15 @@ export interface ProviderDependencies {
   readonly files: FileReader;
   readonly clock: () => Date;
   readonly secrets: SecretStore;
+  readonly cursorDesktop: CursorDesktopStore;
+  readonly hmacSha1: HmacSha1;
 }
 
 type ProviderFactory = (deps: ProviderDependencies) => UsageProvider;
 
 const FACTORIES: Partial<Record<ProviderId, ProviderFactory>> = {
   claude: (deps) => new ClaudeProvider(deps),
+  cursor: (deps) => new CursorProvider(deps),
   zai: (deps) => new ZaiProvider(deps),
 };
 

@@ -1,0 +1,21 @@
+{
+  "billingCycleStart": "2026-11-01T00:00:00.000Z",
+  "billingCycleEnd": "2026-12-01T00:00:00.000Z",
+  "membershipType": "pro_plus",
+  "limitType": "user",
+  "isUnlimited": false,
+  "individualUsage": {
+    "plan": {
+      "enabled": true,
+      "used": 7000,
+      "limit": 7000,
+      "remaining": 0,
+      "breakdown": { "included": 7000, "bonus": 25000, "total": 32000 },
+      "autoPercentUsed": 40,
+      "apiPercentUsed": 100,
+      "totalPercentUsed": 42.5
+    },
+    "onDemand": { "enabled": true, "used": 250, "limit": 1000, "remaining": 750 }
+  },
+  "teamUsage": {}
+}

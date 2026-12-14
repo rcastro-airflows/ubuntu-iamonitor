@@ -3,9 +3,16 @@ import type { UsageProvider } from '../../ports/usage-provider.js';
 import type { ProviderDependencies } from '../registry.js';
 import { asDate, asNumber, asString, isObject, parseJsonObject, type Json } from '../shared.js';
 
-/** Written and refreshed by Claude Code. Read-only here: refreshing it ourselves could invalidate Claude Code's session. */
+/**
+ * Written and refreshed by Claude Code. Read-only here: refreshing the OAuth token ourselves would rotate the
+ * refresh token and could invalidate Claude Code's session, so an expired token is renewed by Claude Code itself.
+ */
 export const CLAUDE_CREDENTIALS_PATH = '~/.claude/.credentials.json';
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
+/** Cheap Claude Code command (~0.5 s, no inference) that renews an expired access token as a side effect. */
+const REFRESH_COMMAND: readonly string[] = ['claude', 'plugin', 'list'];
+const REFRESH_RETRY_MS = 30 * 60_000;
+const EXPIRED_MESSAGE = 'Claude token expired and the automatic refresh failed. Run `claude` to log in again.';
 
 const LIMIT_LABELS: Record<string, string> = {
   session: 'Session (5h)',
@@ -29,12 +36,16 @@ interface ClaudeCredentials {
 export class ClaudeProvider implements UsageProvider {
   readonly id = 'claude' as const;
 
+  private lastRefreshAttempt: number | null = null;
+
   constructor(private readonly deps: ProviderDependencies) {}
 
   async fetch(): Promise<ProviderSnapshot> {
-    const credentials = await this.readCredentials();
-    if (credentials.expiresAt !== null && credentials.expiresAt <= this.deps.clock().getTime()) {
-      throw new Error('Claude token expired. Run any `claude` command to refresh it.');
+    let credentials = await this.readCredentials();
+    if (this.isExpired(credentials)) {
+      await this.refreshThroughClaudeCode();
+      credentials = await this.readCredentials();
+      if (this.isExpired(credentials)) throw new Error(EXPIRED_MESSAGE);
     }
 
     const response = await this.deps.http.send({
@@ -58,6 +69,22 @@ export class ClaudeProvider implements UsageProvider {
       windows,
       ...(credentials.plan ? { plan: credentials.plan } : {}),
     };
+  }
+
+  private isExpired(credentials: ClaudeCredentials): boolean {
+    return credentials.expiresAt !== null && credentials.expiresAt <= this.deps.clock().getTime();
+  }
+
+  /** Runs at most once per retry window so a logged-out user does not spawn Claude Code on every refresh. */
+  private async refreshThroughClaudeCode(): Promise<void> {
+    const now = this.deps.clock().getTime();
+    if (this.lastRefreshAttempt !== null && now - this.lastRefreshAttempt < REFRESH_RETRY_MS) return;
+    this.lastRefreshAttempt = now;
+    try {
+      await this.deps.commands.run(REFRESH_COMMAND);
+    } catch {
+      // The caller re-reads the credentials and reports the expired token.
+    }
   }
 
   private async readCredentials(): Promise<ClaudeCredentials> {

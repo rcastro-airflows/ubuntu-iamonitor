@@ -5,6 +5,7 @@ import { FakeFiles, FakeHttp, testDeps } from './fakes.js';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 const now = new Date('2026-12-09T10:00:00Z');
+const EXPIRED_MESSAGE = 'Claude token expired and the automatic refresh failed. Run `claude` to log in again.';
 const credentials = (expiresAt: number) =>
   JSON.stringify({ claudeAiOauth: { accessToken: 'tok-123', expiresAt, subscriptionType: 'max' } });
 
@@ -72,13 +73,61 @@ describe('ClaudeProvider', () => {
     expect(http.requests).toHaveLength(0);
   });
 
-  it('does not call the API with an expired token', async () => {
+  it('asks Claude Code to refresh an expired token and retries with the new one', async () => {
+    const http = new FakeHttp(() => ({ status: 200, body: fixture('claude-usage-limits.json') }));
+    const stored: Record<string, string> = { [CLAUDE_CREDENTIALS_PATH]: credentials(now.getTime() - 1) };
+    const commands: string[][] = [];
+    const deps = testDeps({
+      http,
+      files: new FakeFiles(stored),
+      clock: () => now,
+      commands: {
+        run: async (argv) => {
+          commands.push([...argv]);
+          stored[CLAUDE_CREDENTIALS_PATH] = JSON.stringify({
+            claudeAiOauth: { accessToken: 'tok-new', expiresAt: now.getTime() + 8 * 3600_000 },
+          });
+          return '';
+        },
+      },
+    });
+
+    const snapshot = await new ClaudeProvider(deps).fetch();
+
+    expect(commands).toEqual([['claude', 'plugin', 'list']]);
+    expect(http.requests.map((r) => r.headers?.['Authorization'])).toEqual(['Bearer tok-new']);
+    expect(snapshot.status).toBe('ok');
+  });
+
+  it('does not call the API when the refresh leaves the token expired', async () => {
     const http = new FakeHttp(() => ({ status: 200, body: '{}' }));
     const files = new FakeFiles({ [CLAUDE_CREDENTIALS_PATH]: credentials(now.getTime() - 1) });
-    await expect(provider(http, files).fetch()).rejects.toThrow(
-      'Claude token expired. Run any `claude` command to refresh it.',
-    );
+    await expect(provider(http, files).fetch()).rejects.toThrow(EXPIRED_MESSAGE);
     expect(http.requests).toHaveLength(0);
+  });
+
+  it('reports an expired token when the refresh command fails', async () => {
+    const http = new FakeHttp(() => ({ status: 200, body: '{}' }));
+    const files = new FakeFiles({ [CLAUDE_CREDENTIALS_PATH]: credentials(now.getTime() - 1) });
+    const deps = testDeps({ http, files, clock: () => now, commands: { run: () => Promise.reject(new Error('boom')) } });
+    await expect(new ClaudeProvider(deps).fetch()).rejects.toThrow(EXPIRED_MESSAGE);
+    expect(http.requests).toHaveLength(0);
+  });
+
+  it('waits 30 minutes before retrying a failed refresh', async () => {
+    let clock = now;
+    let runs = 0;
+    const files = new FakeFiles({ [CLAUDE_CREDENTIALS_PATH]: credentials(now.getTime() - 1) });
+    const deps = testDeps({ files, clock: () => clock, commands: { run: async () => String(++runs) } });
+    const claude = new ClaudeProvider(deps);
+
+    await expect(claude.fetch()).rejects.toThrow(EXPIRED_MESSAGE);
+    clock = new Date(now.getTime() + 29 * 60_000);
+    await expect(claude.fetch()).rejects.toThrow(EXPIRED_MESSAGE);
+    expect(runs).toBe(1);
+    clock = new Date(now.getTime() + 30 * 60_000);
+    await expect(claude.fetch()).rejects.toThrow(EXPIRED_MESSAGE);
+    expect(runs).toBe(2);
   });
 
   it('reports HTTP errors with their status', async () => {

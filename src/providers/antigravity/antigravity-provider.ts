@@ -4,6 +4,8 @@ import type { ProviderDependencies } from '../registry.js';
 import { asDate, asNumber, asString, isObject, parseJsonObject, type Json } from '../shared.js';
 import { findLanguageServers } from './discovery.js';
 
+/** Antigravity CLI quota report; works whether or not `agy` is open (about 1.8 s, 0.6 s CPU). */
+const AGY_USAGE_COMMAND: readonly string[] = ['agy', 'usage', '--json'];
 const RPC_PATH = '/exa.language_server_pb.LanguageServerService/GetUserStatus';
 const REQUEST_BODY = JSON.stringify({
   metadata: { ideName: 'antigravity', extensionName: 'antigravity', ideVersion: 'unknown', locale: 'en' },
@@ -23,8 +25,14 @@ export class AntigravityProvider implements UsageProvider {
   ) {}
 
   async fetch(): Promise<ProviderSnapshot> {
+    const fromCli = await this.readAgyUsage();
+    if (fromCli !== null) return fromCli;
+
+    // The editor's language server exposes its CSRF token on the command line; the `agy` CLI does not.
     const servers = await findLanguageServers(this.deps.commands, this.deps.files);
-    if (servers.length === 0) throw new Error('Antigravity is not running. Open it to read quotas.');
+    if (servers.length === 0) {
+      throw new Error('Antigravity quota unavailable. Install the `agy` CLI or open the Antigravity editor.');
+    }
 
     for (const server of servers) {
       for (const port of server.ports) {
@@ -33,6 +41,38 @@ export class AntigravityProvider implements UsageProvider {
       }
     }
     throw new Error('Antigravity language server did not answer');
+  }
+
+  /** Returns null when the CLI is missing or its report is unusable, so the editor path can try instead. */
+  private async readAgyUsage(): Promise<ProviderSnapshot | null> {
+    let report: Json;
+    try {
+      report = parseJsonObject(await this.deps.commands.run(AGY_USAGE_COMMAND), 'agy usage');
+    } catch {
+      return null;
+    }
+    const command = isObject(report['command']) ? report['command'] : {};
+    const data = isObject(command['data']) ? command['data'] : {};
+    if (asString(report['status']) !== 'SUCCESS' || !Array.isArray(data['groups'])) return null;
+
+    const windows = data['groups'].filter(isObject).flatMap((group): UsageWindow[] => {
+      const groupName = asString(group['name']) ?? 'Models';
+      const buckets = Array.isArray(group['buckets']) ? group['buckets'].filter(isObject) : [];
+      return buckets.flatMap((bucket): UsageWindow[] => {
+        const remaining = asNumber(bucket['remaining_fraction']);
+        if (remaining === null) return [];
+        const window = asString(bucket['window']);
+        return [
+          {
+            id: asString(bucket['id']) ?? groupName,
+            label: window ? `${groupName} · ${window.charAt(0).toUpperCase()}${window.slice(1)}` : groupName,
+            usedPercent: (1 - remaining) * 100,
+            resetsAt: asDate(bucket['reset_time']),
+          },
+        ];
+      });
+    });
+    return { provider: this.id, status: 'ok', fetchedAt: this.deps.clock(), windows };
   }
 
   /** Each server listens on several ports, some HTTPS-only or unrelated; failures move on to the next port. */

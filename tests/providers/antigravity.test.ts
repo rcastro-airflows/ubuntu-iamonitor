@@ -6,6 +6,7 @@ import { findLanguageServers } from '../../src/providers/antigravity/discovery.j
 import { FakeFiles, FakeHttp, testDeps } from './fakes.js';
 
 const fixture = readFileSync(new URL('./fixtures/antigravity-user-status.json', import.meta.url), 'utf8');
+const agyUsage = readFileSync(new URL('./fixtures/antigravity-agy-usage.json', import.meta.url), 'utf8');
 const now = new Date('2026-12-09T10:00:00Z');
 
 const SS_OUTPUT = [
@@ -21,7 +22,15 @@ const PROC = {
   '/proc/300/cmdline': cmdline('/opt/windsurf/language_server_linux_x64', '--csrf_token', 'other', '--app_data_dir', 'windsurf'),
 };
 
-const commands = (stdout: string): CommandRunner => ({ run: async () => stdout });
+/** `ss` prints `stdout`; `agy usage --json` prints `agyStdout`, or fails as if the CLI were missing. */
+const commands = (stdout: string, agyStdout?: string, calls: string[][] = []): CommandRunner => ({
+  run: async (argv) => {
+    calls.push([...argv]);
+    if (argv[0] !== 'agy') return stdout;
+    if (agyStdout === undefined) throw new Error('Command failed: agy');
+    return agyStdout;
+  },
+});
 
 describe('findLanguageServers', () => {
   it('keeps Antigravity language servers with their CSRF token and listening ports', async () => {
@@ -79,11 +88,47 @@ describe('AntigravityProvider', () => {
 
   it('reports when Antigravity is not running', async () => {
     const http = new FakeHttp(() => ({ status: 200, body: fixture }));
-    await expect(provider(http, '').fetch()).rejects.toThrow('Antigravity is not running. Open it to read quotas.');
+    await expect(provider(http, '').fetch()).rejects.toThrow(
+      'Antigravity quota unavailable. Install the `agy` CLI or open the Antigravity editor.',
+    );
   });
 
   it('reports when no port answers', async () => {
     const http = new FakeHttp(() => ({ status: 404, body: '' }));
     await expect(provider(http).fetch()).rejects.toThrow('Antigravity language server did not answer');
+  });
+
+  it('reads the quota from `agy usage --json` without probing the editor', async () => {
+    const calls: string[][] = [];
+    const http = new FakeHttp(() => ({ status: 200, body: fixture }));
+    const deps = testDeps({ http, files: new FakeFiles(PROC), commands: commands(SS_OUTPUT, agyUsage, calls), clock: () => now });
+
+    const snapshot = await new AntigravityProvider(deps).fetch();
+
+    expect(calls).toEqual([['agy', 'usage', '--json']]);
+    expect(http.requests).toHaveLength(0);
+    expect(snapshot).toEqual({
+      provider: 'antigravity',
+      status: 'ok',
+      fetchedAt: now,
+      windows: [
+        {
+          id: 'gemini-weekly',
+          label: 'Gemini Models · Weekly',
+          usedPercent: 25,
+          resetsAt: new Date('2026-12-21T22:19:10Z'),
+        },
+      ],
+    });
+  });
+
+  it('falls back to the editor language server when `agy usage` fails', async () => {
+    const http = new FakeHttp(() => ({ status: 200, body: fixture }));
+    const deps = testDeps({ http, files: new FakeFiles(PROC), commands: commands(SS_OUTPUT, '{"status":"ERROR"}'), clock: () => now });
+
+    const snapshot = await new AntigravityProvider(deps).fetch();
+
+    expect(http.requests).toHaveLength(1);
+    expect(snapshot.windows.length).toBeGreaterThan(0);
   });
 });

@@ -14,11 +14,11 @@ Targets GNOME Shell 50 (Ubuntu 26.04).
 | Claude | Claude Code login, `~/.claude/.credentials.json`. Read only; the extension never writes or refreshes the token itself. | `GET https://api.anthropic.com/api/oauth/usage` |
 | Cursor | Cursor app token from `~/.config/Cursor/User/globalStorage/state.vscdb`, decrypted with the app's GNOME keyring item. Falls back to `~/.config/cursor/auth.json` from `cursor-agent login`. | `GET https://cursor.com/api/usage-summary` |
 | z.ai | API key entered in Settings, stored in the GNOME keyring. | `GET https://api.z.ai/api/monitor/usage/quota/limit` |
-| Antigravity | Local language server while the app runs: listening ports from `ss`, `--csrf_token` from `/proc/<pid>/cmdline`. | `POST http://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus` (per-model `quotaInfo`) |
+| Antigravity | First the `agy` CLI (on `PATH`, open or not). If it is missing or fails: the editor's local language server while the editor runs, with listening ports from `ss` and `--csrf_token` from `/proc/<pid>/cmdline`. | `agy usage --json` (weekly limit per model group); fallback `POST http://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus` (per-model `quotaInfo`) |
 
 None of these endpoints is a documented public API. A provider can stop working when the vendor changes it. Each provider is isolated in `src/providers/<name>/`, so a change affects one adapter.
 
-Antigravity accounts on the free "Starter Quota" tier report no per-model quota, so the popover shows the tier name and "No quota data".
+Through the editor fallback, Antigravity accounts on the free "Starter Quota" tier report no per-model quota, so the popover shows the tier name and "No quota data". `agy usage` reports the weekly limit on that tier. Each `agy usage` call takes about 1.8 s and 0.6 s of CPU, and peaks at about 250 MB of memory while it runs.
 
 The Claude access token lasts 8 hours and only Claude Code renews it. When it expires, the extension runs `claude plugin list` (about 0.5 s, no model request), which makes Claude Code renew the token, and then reads the new one. A failed renewal is retried after 30 minutes; until then the panel shows the error. If the refresh token itself expired, log in again with `claude`.
 

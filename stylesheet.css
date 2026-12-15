@@ -7,6 +7,7 @@
 .aiq-provider-title { font-weight: bold; }
 .aiq-error { color: #e66100; }
 .aiq-window { spacing: 4px; min-width: 240px; }
+.aiq-window-row { spacing: 12px; }
 .aiq-window-meta, .aiq-window-detail { font-size: 0.85em; color: #9a9996; }
 .aiq-bar-trough { height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.15); }
 .aiq-bar-fill { height: 6px; border-radius: 3px; }

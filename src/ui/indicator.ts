@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -133,8 +134,11 @@ function createWindowItem(window: UsageWindow, thresholds: Thresholds, now: Date
   const item = new PopupMenu.PopupBaseMenuItem({ reactive: false });
   const column = new St.BoxLayout({ vertical: true, x_expand: true, style_class: 'aiq-window' });
 
-  const row = new St.BoxLayout({ x_expand: true });
-  row.add_child(new St.Label({ text: window.label, x_expand: true, style_class: 'aiq-window-label' }));
+  const row = new St.BoxLayout({ x_expand: true, style_class: 'aiq-window-row' });
+  const label = new St.Label({ text: window.label, x_expand: true, style_class: 'aiq-window-label' });
+  // Long labels shrink with an ellipsis instead of drawing under the usage text.
+  label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+  row.add_child(label);
   const percent = `${Math.round(window.usedPercent)}%`;
   const reset = `resets in ${formatResetCountdown(window.resetsAt, now)}`;
   row.add_child(new St.Label({ text: `${percent} · ${reset}`, style_class: 'aiq-window-meta' }));

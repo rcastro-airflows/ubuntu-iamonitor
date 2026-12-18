@@ -3,3 +3,4 @@ dist/
 *.zip
 schemas/gschemas.compiled
 .atl/
+odd/

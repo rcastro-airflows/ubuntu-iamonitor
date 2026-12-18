@@ -44,11 +44,9 @@ The logos are trademarks of their owners. They are fine for personal use; remove
 
 ## Install from a release
 
-The repository is private: you need read access and the GitHub CLI logged in (`gh auth login`).
-
 ```bash
-gh release download -R rcastro-airflows/ubuntu-iamonitor -p '*.zip' --clobber
-gnome-extensions install --force ai-quota-monitor@ubuntu-iamonitor.shell-extension.zip
+wget -qO /tmp/aiq.zip https://github.com/rcastro-airflows/ubuntu-iamonitor/releases/latest/download/ai-quota-monitor@ubuntu-iamonitor.shell-extension.zip
+gnome-extensions install --force /tmp/aiq.zip
 ```
 
 Log out and back in, then run `gnome-extensions enable ai-quota-monitor@ubuntu-iamonitor` (first install only). Run the same two commands to update.

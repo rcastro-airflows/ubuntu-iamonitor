@@ -15,6 +15,7 @@ Targets GNOME Shell 50 (Ubuntu 26.04).
 | Cursor | Cursor app token from `~/.config/Cursor/User/globalStorage/state.vscdb`, decrypted with the app's GNOME keyring item. Falls back to `~/.config/cursor/auth.json` from `cursor-agent login`. | `GET https://cursor.com/api/usage-summary` |
 | z.ai | API key entered in Settings, stored in the GNOME keyring. | `GET https://api.z.ai/api/monitor/usage/quota/limit` |
 | Antigravity | First the `agy` CLI (on `PATH`, open or not). If it is missing or fails: the editor's local language server while the editor runs, with listening ports from `ss` and `--csrf_token` from `/proc/<pid>/cmdline`. | `agy usage --json` (weekly limit per model group); fallback `POST http://127.0.0.1:<port>/exa.language_server_pb.LanguageServerService/GetUserStatus` (per-model `quotaInfo`) |
+| Codex | Codex / ChatGPT app login, `~/.codex/auth.json` (`tokens.access_token`, `tokens.account_id`). Read only; an expired token is renewed by opening Codex. | `GET https://chatgpt.com/backend-api/wham/usage` (`rate_limit.primary_window` and `secondary_window`) |
 
 None of these endpoints is a documented public API. A provider can stop working when the vendor changes it. Each provider is isolated in `src/providers/<name>/`, so a change affects one adapter.
 
@@ -30,6 +31,7 @@ The panel uses monochrome symbolic logos in `icons/`, recoloured by GNOME to mat
 |---|---|
 | Claude, Cursor | [Simple Icons](https://simpleicons.org) 16.40.0 (CC0 for the SVG data) |
 | Antigravity | `jetski-logo-black.svg` shipped inside the Antigravity app |
+| Codex | OpenAI mark from [LobeHub Icons](https://github.com/lobehub/lobe-icons) `@lobehub/icons-static-svg` 1.107.0 (MIT) |
 | z.ai | The "Z" glyph from z.ai's site icon (`z-cdn.chatglm.cn/z-ai/static/logo.svg`) |
 
 The logos are trademarks of their owners. They are fine for personal use; remove them before publishing the extension on extensions.gnome.org.
@@ -60,7 +62,7 @@ Open the settings with `gnome-extensions prefs ai-quota-monitor@ubuntu-iamonitor
 
 | Setting | Default |
 |---|---|
-| Enabled providers | Claude, Cursor, z.ai, Antigravity |
+| Enabled providers | Claude, Cursor, z.ai, Antigravity, Codex |
 | Refresh interval | 300 s |
 | Request timeout | 15 s per provider |
 | Warning / critical threshold | 70 % / 90 % |

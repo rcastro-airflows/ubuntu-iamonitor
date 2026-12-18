@@ -1,5 +1,6 @@
 import { AntigravityProvider } from './antigravity/antigravity-provider.js';
 import { ClaudeProvider } from './claude/claude-provider.js';
+import { CodexProvider } from './codex/codex-provider.js';
 import { CursorProvider } from './cursor/cursor-provider.js';
 import { ZaiProvider } from './zai/zai-provider.js';
 import type { ProviderId } from '../domain/usage.js';
@@ -28,9 +29,10 @@ const FACTORIES: Partial<Record<ProviderId, ProviderFactory>> = {
   cursor: (deps) => new CursorProvider(deps),
   zai: (deps) => new ZaiProvider(deps),
   antigravity: (deps) => new AntigravityProvider(deps),
+  codex: (deps) => new CodexProvider(deps),
 };
 
-const KNOWN_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity'];
+const KNOWN_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity', 'codex'];
 
 function isProviderId(value: string): value is ProviderId {
   return (KNOWN_IDS as readonly string[]).includes(value);

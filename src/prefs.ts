@@ -5,13 +5,14 @@ import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/
 import { PROVIDER_DISPLAY_NAMES, type ProviderId } from './domain/usage.js';
 import { LibsecretStore } from './infrastructure/libsecret-store.js';
 
-const PROVIDER_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity'];
+const PROVIDER_IDS: readonly ProviderId[] = ['claude', 'cursor', 'zai', 'antigravity', 'codex'];
 
 const PROVIDER_HINTS: Record<ProviderId, string> = {
   claude: 'Uses the Claude Code login (~/.claude/.credentials.json)',
   cursor: 'Uses the Cursor app login, or cursor-agent login',
   zai: 'Needs an API key (stored in the GNOME keyring)',
-  antigravity: 'Reads the local Antigravity language server while the app runs',
+  antigravity: 'Runs `agy usage`, or reads the Antigravity editor while it runs',
+  codex: 'Uses the Codex / ChatGPT app login (~/.codex/auth.json)',
 };
 
 export default class AiQuotaMonitorPreferences extends ExtensionPreferences {

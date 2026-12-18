@@ -3,13 +3,14 @@
  * so it runs under GNOME Shell and under Node for tests.
  */
 
-export type ProviderId = 'claude' | 'cursor' | 'zai' | 'antigravity';
+export type ProviderId = 'claude' | 'cursor' | 'zai' | 'antigravity' | 'codex';
 
 export const PROVIDER_SHORT_NAMES: Record<ProviderId, string> = {
   claude: 'C',
   cursor: 'Cu',
   zai: 'Z',
   antigravity: 'AG',
+  codex: 'CX',
 };
 
 export const PROVIDER_DISPLAY_NAMES: Record<ProviderId, string> = {
@@ -17,6 +18,7 @@ export const PROVIDER_DISPLAY_NAMES: Record<ProviderId, string> = {
   cursor: 'Cursor',
   zai: 'z.ai',
   antigravity: 'Antigravity',
+  codex: 'Codex',
 };
 
 /** One quota window, for example the Claude 5-hour session or the weekly limit. */

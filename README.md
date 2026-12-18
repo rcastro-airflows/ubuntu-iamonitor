@@ -40,9 +40,24 @@ The logos are trademarks of their owners. They are fine for personal use; remove
 
 - GNOME Shell 50
 - `python3` (reads Cursor's SQLite database) and `ss` (finds Antigravity's ports); both ship with Ubuntu
-- Node.js 22 and pnpm, to build
+- Node.js 22 and pnpm, only to build from source
 
-## Build and install
+## Install from a release
+
+The repository is private: you need read access and the GitHub CLI logged in (`gh auth login`).
+
+```bash
+gh release download -R rcastro-airflows/ubuntu-iamonitor -p '*.zip' --clobber
+gnome-extensions install --force ai-quota-monitor@ubuntu-iamonitor.shell-extension.zip
+```
+
+Log out and back in, then run `gnome-extensions enable ai-quota-monitor@ubuntu-iamonitor` (first install only). Run the same two commands to update.
+
+## Publish a release
+
+Raise `version-name` in `metadata.json`, commit and push it on `main`, then run `./scripts/release.sh`. The script checks that `main` is clean and pushed, runs the tests, builds the zip with `./scripts/package.sh`, tags `v<version-name>` and creates the GitHub release with the zip attached.
+
+## Build and install from source
 
 ```bash
 pnpm install
